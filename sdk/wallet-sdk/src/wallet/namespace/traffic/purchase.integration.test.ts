@@ -6,14 +6,16 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { LedgerProvider } from '@canton-network/core-provider-ledger'
 import { packageId } from '@canton-network/core-traffic-purchase'
+import { TrafficPaymasterApi } from '@canton-network/core-traffic-purchase/paymaster'
+import { AuthTokenProvider } from '@canton-network/core-wallet-auth'
 import { describe, expect, it } from 'vitest'
 
 import { localNetStaticConfig } from '../../../config.ts'
 import { SDK } from '../../sdk.ts'
 import type { TrafficAccountNamespace } from './namespace.ts'
 import { localNetAuth } from './test-support/localnet-auth.ts'
-import { TrafficPaymasterApi } from './test-support/traffic-paymaster-api.ts'
 import {
     trafficPaymasterKeys,
     trafficPaymasterPartyHint,
@@ -129,10 +131,13 @@ describe('traffic.setup and traffic.purchaseTraffic on LocalNet', () => {
         // The paymaster's own off-ledger API, which is how the buyer finds the
         // rest: the contracts the setup just created, and -- the point of it --
         // their disclosures, which only the paymaster can produce.
+        const ledger = new LedgerProvider({
+            baseUrl: localNetStaticConfig.LOCALNET_APP_USER_LEDGER_URL,
+            accessTokenProvider: new AuthTokenProvider(auth),
+        })
         const paymasterApi = await TrafficPaymasterApi.start({
             traffic: admin.traffic,
-            ledgerApiUrl: localNetStaticConfig.LOCALNET_APP_USER_LEDGER_URL,
-            auth,
+            ledger,
             paymaster,
         })
 
