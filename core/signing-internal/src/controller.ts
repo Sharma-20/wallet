@@ -33,10 +33,9 @@ import type {
     ClaimsFor,
 } from '@canton-network/core-signing-lib'
 import {
-    signTransactionHash,
-    signMessage,
-    createKeyPair,
-    toRawPublicKey,
+    signingAlgorithmOf,
+    signingScheme,
+    toSpkiPublicKey,
 } from '@canton-network/core-signing-scheme'
 
 interface InternalKey {
@@ -88,12 +87,11 @@ export class InternalSigningDriver implements SigningDriverInterface<'sub'> {
                     })
                 }
 
-                // The store matches public keys exactly and holds them raw, while callers may pass
-                // raw or SPKI.
-                // TODO: convert with toSpkiPublicKey once stored keys are migrated to SPKI.
+                // The store matches public keys exactly and holds them as SPKI, while callers may
+                // pass raw or SPKI.
                 let publicKey: string
                 try {
-                    publicKey = toRawPublicKey(params.keyIdentifier.publicKey)
+                    publicKey = toSpkiPublicKey(params.keyIdentifier.publicKey)
                 } catch (error) {
                     return {
                         error: 'bad_arguments',
@@ -105,10 +103,9 @@ export class InternalSigningDriver implements SigningDriverInterface<'sub'> {
 
                 if (key?.privateKey && userId) {
                     const txId = globalThis.crypto.randomUUID()
-                    const signature = signTransactionHash(
-                        params.txHash,
-                        key.privateKey
-                    )
+                    const signature = await signingScheme(
+                        signingAlgorithmOf(key.publicKey)
+                    ).signTransactionHash(params.txHash, key.privateKey)
 
                     const now = new Date()
                     const internalTransaction: SigningTransaction = {
@@ -168,7 +165,7 @@ export class InternalSigningDriver implements SigningDriverInterface<'sub'> {
 
                 let publicKey: string
                 try {
-                    publicKey = toRawPublicKey(params.keyIdentifier.publicKey)
+                    publicKey = toSpkiPublicKey(params.keyIdentifier.publicKey)
                 } catch (error) {
                     return {
                         error: 'bad_arguments',
@@ -184,10 +181,12 @@ export class InternalSigningDriver implements SigningDriverInterface<'sub'> {
                             'The provided key identifier must include a privateKey.',
                     })
                 }
-                return Promise.resolve({
+                return {
                     status: 'signed',
-                    signature: signMessage(params.message, key.privateKey),
-                })
+                    signature: await signingScheme(
+                        signingAlgorithmOf(key.publicKey)
+                    ).signMessage(params.message, key.privateKey),
+                }
             },
 
             getTransaction: async (
@@ -235,7 +234,7 @@ export class InternalSigningDriver implements SigningDriverInterface<'sub'> {
                     let publicKeys: string[]
                     try {
                         publicKeys = (params.publicKeys ?? []).map(
-                            toRawPublicKey
+                            toSpkiPublicKey
                         )
                     } catch (error) {
                         return {
@@ -304,7 +303,8 @@ export class InternalSigningDriver implements SigningDriverInterface<'sub'> {
                     })
                 }
 
-                const { publicKey, privateKey } = createKeyPair()
+                const { publicKey, privateKey } =
+                    await signingScheme('ed25519').createKeyPair()
                 const id = globalThis.crypto.randomUUID()
 
                 const now = new Date()
