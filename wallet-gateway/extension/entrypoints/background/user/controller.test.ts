@@ -8,7 +8,7 @@ import {
     type SigningDriverInterface,
 } from '@canton-network/core-signing-lib'
 import {
-    createKeyPair,
+    signingScheme,
     verifySignedTxHash,
 } from '@canton-network/core-signing-scheme'
 import { WxtStore } from '@canton-network/core-signing-store-wxt'
@@ -88,9 +88,9 @@ describe('userController.addSession', () => {
     })
 })
 
-describe('userController transactions', () => {
+describe('userController transactions', async () => {
     const otherAuthContext = { ...authContext, accessToken: 'token-2' }
-    const keyPair = createKeyPair()
+    const keyPair = await signingScheme('ed25519').createKeyPair()
     // Base64 of a 32-byte hash, as signed by the wallet-kernel driver
     const preparedTransactionHash = btoa('h'.repeat(32))
     const ledgerResult = { updateId: 'update-1', completionOffset: 42 }
