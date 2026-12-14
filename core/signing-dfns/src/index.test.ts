@@ -17,6 +17,7 @@ import DfnsSigningDriver, { type DfnsCredentials } from './index.ts'
 const TEST_KEY_ID = 'key-test-1'
 const TEST_KEY_NAME = 'canton-key'
 const TEST_PUBLIC_KEY = 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8='
+const TEST_SPKI_PUBLIC_KEY = toSpkiPublicKey(TEST_PUBLIC_KEY)
 const UNKNOWN_PUBLIC_KEY = 'Hx4dHBsaGRgXFhUUExIREA8ODQwLCgkIBwYFBAMCAQA='
 const TEST_TX_HASH = 'dGVzdC10eC1oYXNo'
 const TEST_SIG_ID = 'sig-test-1'
@@ -163,7 +164,7 @@ describe('DfnsSigningDriver', () => {
         })
 
         assertNotRpcError(result)
-        expect(result.publicKey).toBe(TEST_PUBLIC_KEY)
+        expect(result.publicKey).toBe(TEST_SPKI_PUBLIC_KEY)
         expect(dfnsHandlerMock.findKeyByPublicKey).toHaveBeenCalledWith(
             TEST_PUBLIC_KEY
         )
@@ -409,7 +410,7 @@ describe('DfnsSigningDriver', () => {
 
         assertNotRpcError(result)
         expect(result.txId).toBe(TEST_SIG_ID)
-        expect(result.publicKey).toBe(TEST_PUBLIC_KEY)
+        expect(result.publicKey).toBe(TEST_SPKI_PUBLIC_KEY)
         expect(dfnsHandlerMock.findSignature).toHaveBeenCalledWith(TEST_SIG_ID)
         expect(dfnsHandlerMock.getKey).toHaveBeenCalledWith(TEST_KEY_ID)
     })
@@ -464,7 +465,9 @@ describe('DfnsSigningDriver', () => {
         assertNotRpcError(result)
         expect(result.transactions).toHaveLength(2)
         expect(
-            result.transactions?.every((t) => t.publicKey === TEST_PUBLIC_KEY)
+            result.transactions?.every(
+                (t) => t.publicKey === TEST_SPKI_PUBLIC_KEY
+            )
         ).toBe(true)
         expect(dfnsHandlerMock.listSignatures).toHaveBeenCalledTimes(1)
         expect(dfnsHandlerMock.listSignatures).toHaveBeenCalledWith(TEST_KEY_ID)
@@ -581,7 +584,7 @@ describe('DfnsSigningDriver', () => {
         expect(keys[0]).toEqual({
             id: TEST_KEY_ID,
             name: TEST_KEY_NAME,
-            publicKey: TEST_PUBLIC_KEY,
+            publicKey: TEST_SPKI_PUBLIC_KEY,
         })
     })
 
@@ -604,7 +607,7 @@ describe('DfnsSigningDriver', () => {
         expect(result).toMatchObject({
             id: TEST_KEY_ID,
             name: TEST_KEY_NAME,
-            publicKey: TEST_PUBLIC_KEY,
+            publicKey: TEST_SPKI_PUBLIC_KEY,
         })
     })
 
