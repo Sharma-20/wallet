@@ -15,7 +15,7 @@ import { packageId } from '@canton-network/core-traffic-purchase'
 import { localNetStaticConfig } from '@canton-network/wallet-sdk'
 
 import { writeEnvVar } from './env-file.ts'
-import { BYTES_PER_AMULET, createAdminSdk } from './lib.ts'
+import { TRAFFIC_PER_AMULET, createAdminSdk } from './lib.ts'
 
 async function trafficPurchaseDarPath(): Promise<string> {
     const darPath = path.join(
@@ -53,7 +53,7 @@ async function main() {
     const setup = await admin.traffic.setup({
         paymaster,
         conversionRates: [
-            { instrumentId: amulet, conversionRate: BYTES_PER_AMULET },
+            { instrumentId: amulet, conversionRate: TRAFFIC_PER_AMULET },
         ],
     })
     if (setup.commands.length > 0) {
@@ -62,9 +62,7 @@ async function main() {
             actAs: [paymaster],
         })
     }
-    console.log(
-        `Selling traffic for Amulet at ${BYTES_PER_AMULET} bytes/Amulet`
-    )
+    console.log(`Selling ${TRAFFIC_PER_AMULET} traffic per Amulet`)
 
     const preapprovalCommand = await admin.amulet.preapproval.command.create({
         parties: { receiver: paymaster },

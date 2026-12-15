@@ -192,7 +192,7 @@ function App() {
                         size={42}
                         value={trafficRegistryUrl}
                         onChange={(e) => setTrafficRegistryUrl(e.target.value)}
-                        placeholder="http://127.0.0.1:.../registry/traffic-purchase/v1"
+                        placeholder="http://127.0.0.1:<port>"
                     />
                 </label>
                 <p className="muted">
@@ -246,7 +246,7 @@ function App() {
                                 {rate.instrumentId.admin}
                             </dd>
                             <dt>Rate</dt>
-                            <dd>{rate.conversionRate} bytes per unit</dd>
+                            <dd>{rate.conversionRate} traffic per unit</dd>
                             {rate.expiresAt && (
                                 <>
                                     <dt>Expires</dt>
@@ -272,7 +272,7 @@ function App() {
                 <h2>Traffic balance</h2>
                 <dl>
                     <dt>Balance</dt>
-                    <dd>{balance ?? '—'} bytes</dd>
+                    <dd>{balance ?? '—'}</dd>
                 </dl>
                 <button
                     onClick={refreshBalance}
@@ -307,7 +307,7 @@ function App() {
                 <br />
                 <br />
                 <label>
-                    Traffic amount (bytes){' '}
+                    Traffic amount{' '}
                     <input
                         value={trafficAmount}
                         onChange={(e) => setTrafficAmount(e.target.value)}

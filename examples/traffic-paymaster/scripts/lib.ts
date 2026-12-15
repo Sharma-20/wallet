@@ -12,7 +12,7 @@ import {
 } from '@canton-network/wallet-sdk'
 
 /** Traffic sold per Amulet. */
-export const BYTES_PER_AMULET = '1048576'
+export const TRAFFIC_PER_AMULET = '1048576'
 
 /** Self-signed auth for `userId`. Works only against LocalNet's `unsafe-jwt-hmac-256` participants. */
 export function localNetAuth(userId: string): TokenProviderConfig {

@@ -4,36 +4,37 @@
 /**
  * Credits a traffic account directly, without a purchase.
  *
- * Usage: pnpm topup -- <partyId> [bytes]
+ * Usage: pnpm topup -- <accountId> [trafficAmount]
  */
-import { createAdminSdk, BYTES_PER_AMULET } from './lib.ts'
+import { createAdminSdk, TRAFFIC_PER_AMULET } from './lib.ts'
 
 async function main() {
     // pnpm forwards a literal `--` to the script.
     const argv = process.argv.slice(2)
-    const [partyId, bytesArg] = argv[0] === '--' ? argv.slice(1) : argv
+    const [accountId, trafficAmountArg] =
+        argv[0] === '--' ? argv.slice(1) : argv
 
-    if (!partyId) {
-        console.error('Usage: pnpm topup -- <partyId> [bytes]')
+    if (!accountId) {
+        console.error('Usage: pnpm topup -- <accountId> [trafficAmount]')
         process.exit(1)
     }
 
-    const balanceDelta = Number(bytesArg ?? BYTES_PER_AMULET)
+    const balanceDelta = Number(trafficAmountArg ?? TRAFFIC_PER_AMULET)
     if (!Number.isInteger(balanceDelta)) {
         console.error(
-            `Byte count must be a whole number, got ${JSON.stringify(bytesArg)}.`
+            `Traffic amount must be a whole number, got ${JSON.stringify(trafficAmountArg)}.`
         )
         process.exit(1)
     }
 
     const admin = await createAdminSdk()
     const account = await admin.traffic.topUpTraffic({
-        accountId: partyId,
+        accountId,
         balanceDelta,
         deduplicationId: `manual-topup-${Date.now()}`,
     })
     console.log(
-        `Credited ${balanceDelta} bytes to ${partyId}; balance is now ${account.balance}`
+        `Credited ${balanceDelta} to ${accountId}; balance is now ${account.balance}`
     )
 }
 

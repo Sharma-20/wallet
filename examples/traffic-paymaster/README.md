@@ -1,7 +1,7 @@
 # Traffic Paymaster — Example dApp
 
 A minimal, throwaway UI that proves out `wallet-sdk`'s traffic-purchase API end to end: it shows a
-paymaster's conversion rate, shows a party's traffic balance (`getTraffic`), and buys traffic
+paymaster's conversion rate, shows a traffic account's balance (`getTraffic`), and buys traffic
 (`purchaseTraffic`) signed by a real connected wallet — not a raw keypair.
 
 A few small backend scripts (not part of the UI) cover the paymaster side — setting the paymaster up,
@@ -81,7 +81,7 @@ If you'd rather credit a traffic account directly, without a real purchase (e.g.
 UI's balance display), use the one-shot manual script instead:
 
 ```bash
-pnpm topup <partyId> [bytes]   # defaults to one Amulet's worth of traffic if bytes is omitted
+pnpm topup <accountId> [trafficAmount]   # defaults to one Amulet's worth of traffic
 ```
 
 (From the repo root instead: `pnpm --filter @canton-network/example-traffic-paymaster <script> <args>`.)
@@ -100,7 +100,7 @@ example relies on:
   (prices traffic).
 - `purchaseTraffic` — builds the buyer-signed purchase that pays with token-standard holdings and
   credits traffic on-ledger.
-- `getTraffic` — reads a party's current traffic balance.
+- `getTraffic` — reads a traffic account's current balance.
 - `topUpTraffic` — applies an off-ledger balance delta (admin-only; used by `scan-topup` / `topup`).
 
 The credit itself is published through the
