@@ -511,14 +511,8 @@ export class TrafficAccountNamespace {
     }
 
     /**
-     * Logs a served rate that the ledger is likely to refuse.
-     *
-     * Logged rather than thrown, deliberately. Both figures are the paymaster's
-     * *off-ledger* view and are judged here against this machine's clock, so
-     * refusing on them would be refusing on worse evidence than the ledger's --
-     * which checks the same two things and reports them through `prepare`. The
-     * warning only turns an opaque interpretation failure into something
-     * greppable.
+     * Warns when the served rate has expired or `params.trafficAmount` exceeds
+     * its `maxTrafficPerPurchase`.
      */
     private warnOnStaleTerms(options: {
         params: PurchaseTrafficParams
