@@ -390,19 +390,14 @@ export class TrafficAccountNamespace {
     }
 
     /**
-     * Reconciles what the caller stated with what the paymaster served.
+     * Merges the paymaster terms given in `params` with the terms the paymaster
+     * served. A term given in `params` takes precedence.
      *
-     * The rule is one line long: a stated value wins, field by field, and
-     * nothing is cross-checked against the served answer. Pinning a contract id
-     * is the only way to buy against a disclosure already in hand, and a
-     * paymaster that repriced since would otherwise make that impossible. An
-     * incoherent set is not this method's business either: the ledger rejects
-     * one, and `prepare` reports that before anything is signed -- on better
-     * evidence than a paymaster's own reply about its own contracts.
-     *
-     * What is checked is only what this code then goes on to *use*: that the
-     * rate is for the instrument being paid with, that it parses, and that
-     * every term ended up with a value from somewhere.
+     * @returns The contract ids, receiver and disclosures to buy with, and the
+     * conversion rate when `params.trafficAmount` is given.
+     * @throws {SDKError} `Unexpected` if the served rate is for another
+     * instrument. `BadRequest` if a term or the conversion rate has no value
+     * from either source.
      */
     private resolvePaymasterTerms(
         params: PurchaseTrafficParams,
@@ -414,9 +409,7 @@ export class TrafficAccountNamespace {
             (served.rate.instrumentId.admin !== instrumentId.admin ||
                 served.rate.instrumentId.id !== instrumentId.id)
         ) {
-            // Not an invariant check but an identity one: pricing at another
-            // instrument's rate overpays silently, and nothing downstream --
-            // the registry least of all -- would notice.
+            // Pricing at another instrument's rate would overpay.
             this.ctx.error.throw({
                 message:
                     `The paymaster at ${String(params.paymasterApiUrl)} answered with a rate ` +
