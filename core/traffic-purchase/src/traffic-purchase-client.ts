@@ -109,8 +109,7 @@ export class TrafficPurchaseClient {
         if (resp.data === undefined) {
             throw new TrafficPurchaseApiError(
                 resp.response.status,
-                `The traffic paymaster at ${this.url} answered ` +
-                    `${resp.response.status} for GET ${path}.`,
+                `The traffic paymaster at ${this.url} answered ${resp.response.status} for GET ${path}.`,
                 resp.error
             )
         }

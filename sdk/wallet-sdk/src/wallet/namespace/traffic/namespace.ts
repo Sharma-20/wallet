@@ -204,8 +204,7 @@ export class TrafficAccountNamespace {
                 ? null
                 : this.withPaymasterErrorHandling(
                       () => paymasterApi.getTrafficPurchaser(),
-                      `The paymaster at ${paymasterApi.url} is not set up to sell traffic: ` +
-                          'it has no TrafficPurchaser.'
+                      `The paymaster at ${paymasterApi.url} is not set up to sell traffic: it has no TrafficPurchaser.`
                   ),
         ])
         const instrumentId: InstrumentId = {
@@ -222,8 +221,7 @@ export class TrafficAccountNamespace {
                 ? null
                 : await this.withPaymasterErrorHandling(
                       () => paymasterApi.getConversionRate(instrumentId),
-                      `The paymaster at ${paymasterApi.url} does not sell traffic for ` +
-                          `${instrumentId.id} administered by ${instrumentId.admin}.`
+                      `The paymaster at ${paymasterApi.url} does not sell traffic for ${instrumentId.id} administered by ${instrumentId.admin}.`
                   )
 
         const terms = this.resolvePaymasterTerms(params, instrumentId, {
@@ -411,11 +409,7 @@ export class TrafficAccountNamespace {
         ) {
             // Pricing at another instrument's rate would overpay.
             this.ctx.error.throw({
-                message:
-                    `The paymaster at ${String(params.paymasterApiUrl)} answered with a rate ` +
-                    `for ${served.rate.instrumentId.id} administered by ` +
-                    `${served.rate.instrumentId.admin}, not the ${instrumentId.id} ` +
-                    `administered by ${instrumentId.admin} that was asked for.`,
+                message: `The paymaster at ${String(params.paymasterApiUrl)} served a rate for ${served.rate.instrumentId.id} (admin ${served.rate.instrumentId.admin}), not for ${instrumentId.id} (admin ${instrumentId.admin}).`,
                 type: 'Unexpected',
             })
         }
@@ -479,18 +473,13 @@ export class TrafficAccountNamespace {
         if (servedRate === null) {
             return this.ctx.error.throw({
                 message:
-                    'conversionRate is required to buy a stated trafficAmount. Pass it, or ' +
-                    'pass paymasterApiUrl so the rate can be read off the paymaster.',
+                    'conversionRate is required with trafficAmount. Pass it, or pass paymasterApiUrl to read the rate from the paymaster.',
                 type: 'BadRequest',
             })
         }
         if (servedRate.conversionRateId !== conversionRateCid) {
             return this.ctx.error.throw({
-                message:
-                    `conversionRateCid names ${conversionRateCid}, but the paymaster is ` +
-                    `selling at ${servedRate.conversionRateId}. Pass conversionRate as well ` +
-                    'to say what the pinned contract prices at, or drop conversionRateCid to ' +
-                    'buy at the one on offer.',
+                message: `conversionRateCid is ${conversionRateCid}, but the paymaster serves the rate of ${servedRate.conversionRateId}. Pass conversionRate for your contract, or omit conversionRateCid to use the paymaster's.`,
                 type: 'BadRequest',
             })
         }
@@ -512,9 +501,7 @@ export class TrafficAccountNamespace {
     ): asserts value is string {
         if (value === undefined) {
             this.ctx.error.throw({
-                message:
-                    `${field} is required, and neither the call nor the paymaster supplied ` +
-                    'it. Pass it, or point paymasterApiUrl at a paymaster that reports it.',
+                message: `${field} is required, and neither the call nor the paymaster supplied it. Pass it, or use a paymasterApiUrl that serves it.`,
                 type: 'BadRequest',
             })
         }
@@ -545,8 +532,7 @@ export class TrafficAccountNamespace {
                     conversionRateCid: servedRate.conversionRateId,
                     expiresAt: servedRate.expiresAt,
                 },
-                'The paymaster served a conversion rate that has already expired; the ledger ' +
-                    'will refuse to buy at it'
+                'The paymaster served an expired conversion rate; the ledger will reject the purchase'
             )
         }
 
@@ -561,8 +547,7 @@ export class TrafficAccountNamespace {
                     trafficAmount: params.trafficAmount,
                     maxTrafficPerPurchase: servedRate.maxTrafficPerPurchase,
                 },
-                'The requested traffic exceeds the rate’s maxTrafficPerPurchase; the ' +
-                    'ledger will refuse the purchase'
+                "The requested traffic exceeds the rate's maxTrafficPerPurchase; the ledger will reject the purchase"
             )
         }
     }
@@ -741,12 +726,7 @@ export class TrafficAccountNamespace {
 
         if (transferKind === 'offer') {
             this.ctx.error.throw({
-                message:
-                    `The registry at ${registryUrl} would settle this payment as an offer ` +
-                    'rather than a transfer, so it would not be paid in one step and the ' +
-                    'purchase would be rejected. The receiver ' +
-                    `${terms.paymasterReceiver} needs to pre-approve direct transfers of ` +
-                    `${instrumentId.id}.`,
+                message: `The registry at ${registryUrl} would settle this payment as an offer rather than a transfer, so it would not be paid in one step and the purchase would be rejected. The receiver ${terms.paymasterReceiver} needs to pre-approve direct transfers of ${instrumentId.id}.`,
                 type: 'BadRequest',
             })
         }
