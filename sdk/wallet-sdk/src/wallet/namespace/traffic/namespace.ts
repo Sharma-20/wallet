@@ -100,10 +100,10 @@ type PaymasterTerms = {
     disclosedContracts: LedgerCommonSchemas['DisclosedContract'][]
 }
 
-/** What a paymaster answered, when there was one to ask. */
+/** What the paymaster answered. `null` when no paymaster was asked. */
 type ServedTerms = {
-    purchaser?: TrafficPurchaserWithDisclosures
-    rate?: ConversionRateWithDisclosures
+    purchaser: TrafficPurchaserWithDisclosures | null
+    rate: ConversionRateWithDisclosures | null
 }
 
 /**
@@ -192,7 +192,7 @@ export class TrafficAccountNamespace {
 
         const paymasterApi =
             params.paymasterApiUrl === undefined
-                ? undefined
+                ? null
                 : new TrafficPurchaseClient(
                       new ParsedURL(this.ctx, params.paymasterApiUrl).href,
                       this.ctx.paymasterAuth
@@ -205,8 +205,8 @@ export class TrafficAccountNamespace {
         // not surface as an unhandled rejection.
         const [asset, servedPurchaser] = await Promise.all([
             this.resolveAsset(params.instrumentId, params.registryUrl),
-            paymasterApi === undefined
-                ? undefined
+            paymasterApi === null
+                ? null
                 : this.withPaymasterErrorHandling(
                       () => paymasterApi.getTrafficPurchaser(),
                       `The paymaster at ${paymasterApi.url} is not set up to sell traffic: ` +
@@ -223,8 +223,8 @@ export class TrafficAccountNamespace {
         // token registry just said it is. Guessing it to save a round trip
         // would be guessing which instrument is being paid with.
         const servedRate =
-            paymasterApi === undefined
-                ? undefined
+            paymasterApi === null
+                ? null
                 : await this.withPaymasterErrorHandling(
                       () => paymasterApi.getConversionRate(instrumentId),
                       `The paymaster at ${paymasterApi.url} does not sell traffic for ` +
@@ -232,8 +232,8 @@ export class TrafficAccountNamespace {
                   )
 
         const terms = this.resolvePaymasterTerms(params, instrumentId, {
-            ...(servedPurchaser && { purchaser: servedPurchaser }),
-            ...(servedRate && { rate: servedRate }),
+            purchaser: servedPurchaser,
+            rate: servedRate,
         })
 
         const { holdingCids, assetAmount } = await this.priceThePurchase(
@@ -368,7 +368,7 @@ export class TrafficAccountNamespace {
             const status =
                 originalError instanceof TrafficPurchaseApiError
                     ? originalError.status
-                    : undefined
+                    : null
 
             if (status === 404) {
                 return this.ctx.error.throw({
@@ -415,7 +415,7 @@ export class TrafficAccountNamespace {
         served: ServedTerms
     ): PaymasterTerms {
         if (
-            served.rate !== undefined &&
+            served.rate !== null &&
             (served.rate.instrumentId.admin !== instrumentId.admin ||
                 served.rate.instrumentId.id !== instrumentId.id)
         ) {
@@ -483,12 +483,12 @@ export class TrafficAccountNamespace {
      */
     private rateToPriceAt(
         params: PurchaseTrafficParams,
-        servedRate: ConversionRateWithDisclosures | undefined,
+        servedRate: ConversionRateWithDisclosures | null,
         conversionRateCid: ContractIdString
     ): Numeric {
         if (params.conversionRate !== undefined) return params.conversionRate
 
-        if (servedRate === undefined) {
+        if (servedRate === null) {
             return this.ctx.error.throw({
                 message:
                     'conversionRate is required to buy a stated trafficAmount. Pass it, or ' +
@@ -544,9 +544,9 @@ export class TrafficAccountNamespace {
      */
     private warnOnStaleTerms(
         params: PurchaseTrafficParams,
-        servedRate: ConversionRateWithDisclosures | undefined
+        servedRate: ConversionRateWithDisclosures | null
     ): void {
-        if (servedRate === undefined) return
+        if (servedRate === null) return
 
         if (
             servedRate.expiresAt !== undefined &&
