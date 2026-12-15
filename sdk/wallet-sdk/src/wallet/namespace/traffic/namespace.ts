@@ -198,11 +198,6 @@ export class TrafficAccountNamespace {
                       this.ctx.paymasterAuth
                   )
 
-        // Started together rather than one after the other: the purchaser
-        // endpoint says nothing about the instrument, so it does not have to
-        // wait for the registry. `Promise.all` and not a promise awaited later,
-        // so a paymaster that fails while `resolveAsset` is also failing does
-        // not surface as an unhandled rejection.
         const [asset, servedPurchaser] = await Promise.all([
             this.resolveAsset(params.instrumentId, params.registryUrl),
             paymasterApi === null
