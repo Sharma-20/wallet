@@ -202,10 +202,10 @@ export class TrafficAccountNamespace {
             this.resolveAsset(params.instrumentId, params.registryUrl),
             paymasterApi === null
                 ? null
-                : this.withPaymasterErrorHandling(
-                      () => paymasterApi.getTrafficPurchaser(),
-                      `The paymaster at ${paymasterApi.url} is not set up to sell traffic: it has no TrafficPurchaser.`
-                  ),
+                : this.withPaymasterErrorHandling({
+                      read: () => paymasterApi.getTrafficPurchaser(),
+                      notFoundMessage: `The paymaster at ${paymasterApi.url} is not set up to sell traffic: it has no TrafficPurchaser.`,
+                  }),
         ])
         const instrumentId: InstrumentId = {
             admin: asset.admin,
@@ -219,21 +219,22 @@ export class TrafficAccountNamespace {
         const servedRate =
             paymasterApi === null
                 ? null
-                : await this.withPaymasterErrorHandling(
-                      () => paymasterApi.getConversionRate(instrumentId),
-                      `The paymaster at ${paymasterApi.url} does not sell traffic for ${instrumentId.id} administered by ${instrumentId.admin}.`
-                  )
+                : await this.withPaymasterErrorHandling({
+                      read: () => paymasterApi.getConversionRate(instrumentId),
+                      notFoundMessage: `The paymaster at ${paymasterApi.url} does not sell traffic for ${instrumentId.id} administered by ${instrumentId.admin}.`,
+                  })
 
-        const terms = this.resolvePaymasterTerms(params, instrumentId, {
-            purchaser: servedPurchaser,
-            rate: servedRate,
+        const terms = this.resolvePaymasterTerms({
+            params,
+            instrumentId,
+            served: { purchaser: servedPurchaser, rate: servedRate },
         })
 
-        const { holdingCids, assetAmount } = await this.priceThePurchase(
+        const { holdingCids, assetAmount } = await this.priceThePurchase({
             params,
             terms,
-            instrumentId
-        )
+            instrumentId,
+        })
 
         this.logger.debug(
             {
@@ -351,10 +352,11 @@ export class TrafficAccountNamespace {
      * @throws {SDKError} `NotFound` for a 404, `Unauthenticated` for a 401,
      * `Unauthorized` for a 403, and `Unexpected` for anything else.
      */
-    private async withPaymasterErrorHandling<T>(
-        read: () => Promise<T>,
+    private async withPaymasterErrorHandling<T>(options: {
+        read: () => Promise<T>
         notFoundMessage: string
-    ): Promise<T> {
+    }): Promise<T> {
+        const { read, notFoundMessage } = options
         try {
             return await read()
         } catch (originalError) {
@@ -397,11 +399,12 @@ export class TrafficAccountNamespace {
      * instrument. `BadRequest` if a term or the conversion rate has no value
      * from either source.
      */
-    private resolvePaymasterTerms(
-        params: PurchaseTrafficParams,
-        instrumentId: InstrumentId,
+    private resolvePaymasterTerms(options: {
+        params: PurchaseTrafficParams
+        instrumentId: InstrumentId
         served: ServedTerms
-    ): PaymasterTerms {
+    }): PaymasterTerms {
+        const { params, instrumentId, served } = options
         if (
             served.rate !== null &&
             (served.rate.instrumentId.admin !== instrumentId.admin ||
@@ -425,7 +428,7 @@ export class TrafficAccountNamespace {
         this.assertTerm(conversionRateCid, 'conversionRateCid')
         this.assertTerm(paymasterReceiver, 'paymasterReceiver')
 
-        this.warnOnStaleTerms(params, served.rate)
+        this.warnOnStaleTerms({ params, servedRate: served.rate })
 
         return {
             trafficPurchaserCid,
@@ -437,11 +440,11 @@ export class TrafficAccountNamespace {
             ...(params.trafficAmount === undefined
                 ? {}
                 : {
-                      conversionRate: this.resolveConversionRate(
+                      conversionRate: this.resolveConversionRate({
                           params,
-                          served.rate,
-                          conversionRateCid
-                      ),
+                          conversionRateCid,
+                          servedRate: served.rate,
+                      }),
                   }),
             // The caller's go last, because `dedupeDisclosedContracts` keeps
             // the last entry for a contract id -- so an explicitly passed blob
@@ -462,11 +465,12 @@ export class TrafficAccountNamespace {
      * rate belongs to a different contract than `conversionRateCid`, or if the
      * served rate is not a valid decimal.
      */
-    private resolveConversionRate(
-        params: PurchaseTrafficParams,
-        servedRate: ConversionRateWithDisclosures | null,
+    private resolveConversionRate(options: {
+        params: PurchaseTrafficParams
         conversionRateCid: ContractIdString
-    ): Numeric {
+        servedRate: ConversionRateWithDisclosures | null
+    }): Numeric {
+        const { params, conversionRateCid, servedRate } = options
         if (params.conversionRate !== undefined) return params.conversionRate
 
         if (servedRate === null) {
@@ -516,10 +520,11 @@ export class TrafficAccountNamespace {
      * warning only turns an opaque interpretation failure into something
      * greppable.
      */
-    private warnOnStaleTerms(
-        params: PurchaseTrafficParams,
+    private warnOnStaleTerms(options: {
+        params: PurchaseTrafficParams
         servedRate: ConversionRateWithDisclosures | null
-    ): void {
+    }): void {
+        const { params, servedRate } = options
         if (servedRate === null) return
 
         if (
@@ -559,11 +564,12 @@ export class TrafficAccountNamespace {
      * offered holdings are spent whole, so they have to be read for their
      * *amounts* rather than just their ids -- and the rate never enters it.
      */
-    private async priceThePurchase(
-        params: PurchaseTrafficParams,
-        terms: PaymasterTerms,
+    private async priceThePurchase(options: {
+        params: PurchaseTrafficParams
+        terms: PaymasterTerms
         instrumentId: InstrumentId
-    ): Promise<{ holdingCids: HoldingCids; assetAmount: Numeric }> {
+    }): Promise<{ holdingCids: HoldingCids; assetAmount: Numeric }> {
+        const { params, terms, instrumentId } = options
         if (params.trafficAmount !== undefined) {
             const { trafficAmount } = params
             // Off the resolved terms rather than off `params`, because with a
