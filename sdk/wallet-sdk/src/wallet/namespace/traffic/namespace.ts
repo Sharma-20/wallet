@@ -551,12 +551,14 @@ export class TrafficAccountNamespace {
     }
 
     /**
-     * The holdings to spend and what they cost, in the model's own two branches.
+     * Selects the holdings to spend and computes the amount they pay.
      *
-     * Asked for a traffic amount, the cost is the asset needed for it at the
-     * stated rate and holdings are selected to cover that. Asked for nothing, the
-     * offered holdings are spent whole, so they have to be read for their
-     * *amounts* rather than just their ids -- and the rate never enters it.
+     * With `params.trafficAmount`: the cost at the conversion rate, and holdings
+     * that cover it. Without it: the holdings in `params.inputUtxos`, or all of
+     * the purchaser's unlocked holdings of the instrument, spent in full.
+     *
+     * @throws {SDKError} `BadRequest` if `trafficAmount` is not a whole number.
+     * `NotFound` if there are no spendable holdings.
      */
     private async priceThePurchase(options: {
         params: PurchaseTrafficParams
@@ -566,11 +568,9 @@ export class TrafficAccountNamespace {
         const { params, terms, instrumentId } = options
         if (params.trafficAmount !== undefined) {
             const { trafficAmount } = params
-            // Off the resolved terms rather than off `params`, because with a
-            // `paymasterApiUrl` the figure may be the paymaster's.
-            // `resolvePaymasterTerms` prices exactly this branch, so the
-            // assertion only exists to fail loudly rather than silently if
-            // that ever stops being true.
+            // The rate comes from the resolved terms, because with
+            // `paymasterApiUrl` it may be the paymaster's. `resolvePaymasterTerms`
+            // sets it whenever `trafficAmount` is given.
             const { conversionRate } = terms
             this.assertTerm(conversionRate, 'conversionRate')
 
