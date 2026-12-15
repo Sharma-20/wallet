@@ -1,16 +1,12 @@
 // Copyright (c) 2025-2026 Digital Asset (Switzerland) GmbH and/or its affiliates. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { randomUUID } from 'node:crypto'
 /**
- * One-shot paymaster setup against a real splice LocalNet (`pnpm start:localnet`
- * from the repo root, with traffic-enforcement enabled; `pnpm generate:traffic-purchase`
- * run once so the model's DAR and bindings exist on disk). Exits once done.
- *
- * Allocates the paymaster party, prices traffic for Amulet, and pre-approves
- * the paymaster to receive it. Writes `.env.local` with the paymaster's party
- * id; `serve-paymaster` reads it next.
+ * Sets up a paymaster on LocalNet: allocates the party, prices traffic for
+ * Amulet, pre-approves the party to receive Amulet, and writes its party id to
+ * `.env.local`.
  */
+import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'

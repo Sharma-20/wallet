@@ -2,11 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * Serves the paymaster's off-ledger API `pnpm initialize` set up a paymaster
- * for. Long-running: the UI's `purchaseTraffic` call fetches the paymaster's
- * live contract ids and disclosures from this server at purchase time, and
- * its rate/paymaster display panel reads from it too. Leave running until
- * Ctrl+C.
+ * Serves the off-ledger API of the paymaster `pnpm initialize` set up, until
+ * Ctrl+C. Writes the server's URL to `.env.local` for the UI.
  */
 import { TrafficPaymasterApi } from '@canton-network/core-traffic-purchase/paymaster'
 

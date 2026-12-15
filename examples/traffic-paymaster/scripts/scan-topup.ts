@@ -2,13 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * Stands in for the participant TEA that credits purchased traffic: follows
- * the paymaster's update stream and applies every purchase's
- * `TrafficCreditReporter_PublishCredit` exercise with `topUpTraffic`.
- *
- * Resumes from the offset saved in `.scan-topup-offset.local`, so purchases
- * made while it was stopped are still credited. Long-running until Ctrl+C. For
- * a one-off manual credit instead, see `topup.ts`.
+ * Credits purchased traffic until Ctrl+C: applies each
+ * `TrafficCreditReporter_PublishCredit` exercise on the paymaster's update
+ * stream with `topUpTraffic`. Resumes from the offset saved in
+ * `.scan-topup-offset.local`.
  */
 import fs from 'node:fs/promises'
 import path from 'node:path'

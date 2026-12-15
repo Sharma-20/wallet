@@ -17,7 +17,6 @@ import {
 } from './lib/paymasterClient.ts'
 import { tapAmuletWithWallet } from './lib/tapAmulet.ts'
 
-/** The token registry (asset/transfer resolution) -- distinct from the traffic registry below. */
 const tokenRegistryUrl = localNetStaticConfig.LOCALNET_REGISTRY_API_URL
 
 function App() {
@@ -81,12 +80,6 @@ function App() {
 
     const refreshBalance = () => {
         if (!trafficRegistryUrl || !primaryParty) return
-        // Read through the paymaster server, not sdk.traffic.getTraffic: the
-        // browser is authenticated as the connected wallet's self-signing
-        // external party, which lacks the ActAs/ExecuteAs rights the ledger's
-        // /v2/traffic/accounts endpoint demands (it answers PERMISSION_DENIED,
-        // surfaced as a "security-sensitive error"). The paymaster server runs
-        // the admin SDK's ledger user, which holds those rights.
         fetchTrafficBalance(trafficRegistryUrl, primaryParty)
             .then((balance) => setBalance(balance))
             .catch((err) => setError(String(err)))
@@ -96,9 +89,6 @@ function App() {
 
     const refreshAmulet = () => {
         if (!sdk || !primaryParty) return
-        // Sum the party's unlocked Amulet holdings (UTXOs). Each holding's
-        // amount is a decimal string; round the total to Amulet's 10 decimal
-        // places so float summation doesn't surface a noisy tail.
         sdk.token.v1.utxos
             .list({ partyId: primaryParty, includeLocked: false })
             .then((holdings) => {
@@ -110,7 +100,7 @@ function App() {
                         (sum, h) => sum + Number(h.interfaceViewValue.amount),
                         0
                     )
-                // Trim trailing zeros from the fixed-10 string for readability.
+                // Round the float sum to Amulet's 10 decimal places.
                 setAmuletBalance(total.toFixed(10).replace(/\.?0+$/, ''))
             })
             .catch((err) => setError(String(err)))
@@ -162,14 +152,11 @@ function App() {
             setLastResult(
                 'Purchase submitted. Balance updates once scan-topup credits it.'
             )
-            // The credit is applied off-ledger and asynchronously (see
-            // `scan-topup`), so poll for a bit rather than refreshing once.
+            // `scan-topup` applies the credit asynchronously.
             for (let i = 0; i < 10; i++) {
                 await new Promise((r) => setTimeout(r, 2000))
                 refreshBalance()
             }
-            // The Amulet spent on the purchase settles on-ledger, so refresh
-            // the holdings total too.
             refreshAmulet()
         } catch (err) {
             setError(err instanceof Error ? err.message : String(err))

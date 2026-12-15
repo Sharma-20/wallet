@@ -6,17 +6,9 @@ import { SDK, localNetStaticConfig } from '@canton-network/wallet-sdk'
 import { useEffect, useState } from 'react'
 
 /**
- * Builds the wallet-sdk instance for reading ledger state and building
- * commands from inside the browser, riding on the dapp-sdk's connected
- * provider. Its reads go through the wallet gateway, which proxies them with
- * the connected session's own rights -- no keys or ledger tokens of its own
- * are needed here.
- *
- * A plain function, not inlined in the hook: `SDK.create` is generic, and its
- * extended namespaces (`asset`, `traffic`, `amulet`) are only inferred correctly at a
- * concrete call site like this one -- naming the type via
- * `ReturnType<typeof SDK.create>` directly would fall back to the
- * unextended default instead.
+ * A wallet SDK over the dApp SDK's connected provider, so ledger requests go
+ * through the wallet gateway. A separate function so that `WalletSdk` is
+ * inferred with the extended namespaces.
  */
 async function buildWalletSdk(sessionToken: string) {
     const provider = dappSdk.getConnectedProvider()
@@ -35,10 +27,6 @@ async function buildWalletSdk(sessionToken: string) {
             auth,
         },
         asset: { registries, auth },
-        // Lets the UI read the connected party's Amulet holdings (summed for
-        // the balance display). Reads go through the wallet gateway with the
-        // session's own readAs rights -- listing your own holdings needs no
-        // extra participant rights, unlike the traffic-account endpoint.
         token: { registries, auth },
         traffic: { registries, auth, paymasterAuth: 'none' },
     })

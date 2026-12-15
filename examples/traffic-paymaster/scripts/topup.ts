@@ -2,21 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * Manually credits one party's traffic balance, bypassing a real purchase --
- * useful for topping an account up directly while testing. One-shot: prints
- * the new balance and exits. For crediting actual purchases as they happen,
- * see `scan-topup.ts`.
+ * Credits a traffic account directly, without a purchase.
  *
  * Usage: pnpm topup -- <partyId> [bytes]
  */
 import { createAdminSdk, BYTES_PER_AMULET } from './lib.ts'
 
 async function main() {
-    // pnpm passes the `--` separator through to the script rather than eating it, so the
-    // documented `pnpm topup -- <partyId> [bytes]` arrives as ['--', partyId, bytes]. Left in
-    // place it shifts every argument along one, making `--` the party and the party the byte
-    // count -- which parses to NaN and is the one input the participant answers with no account
-    // state at all. Dropping a leading one accepts both spellings.
+    // pnpm forwards a literal `--` to the script.
     const argv = process.argv.slice(2)
     const [partyId, bytesArg] = argv[0] === '--' ? argv.slice(1) : argv
 
@@ -27,7 +20,6 @@ async function main() {
 
     const balanceDelta = Number(bytesArg ?? BYTES_PER_AMULET)
     if (!Number.isInteger(balanceDelta)) {
-        // Guarded here as well as in the SDK so the message names the argument the user typed.
         console.error(
             `Byte count must be a whole number, got ${JSON.stringify(bytesArg)}.`
         )

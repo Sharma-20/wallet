@@ -11,14 +11,10 @@ import {
     localNetStaticConfig,
 } from '@canton-network/wallet-sdk'
 
-/** A mebibyte of traffic per Amulet -- the same rate the SDK's own integration test uses. */
+/** Traffic sold per Amulet. */
 export const BYTES_PER_AMULET = '1048576'
 
-/**
- * A self-signed token for `userId`. LocalNet's participants run with
- * `unsafe-jwt-hmac-256`, so no real issuer is needed to authenticate as one
- * of its users -- this is not a pattern to use against anything but LocalNet.
- */
+/** Self-signed auth for `userId`. Works only against LocalNet's `unsafe-jwt-hmac-256` participants. */
 export function localNetAuth(userId: string): TokenProviderConfig {
     return {
         method: 'self_signed',
@@ -33,11 +29,9 @@ export function localNetAuth(userId: string): TokenProviderConfig {
 }
 
 /**
- * Picks the Canton Network global synchronizer by name prefix. A traffic-enabled
- * LocalNet connects the participant to more than one synchronizer (e.g.
- * `global-domain::…` and `app-synchronizer::…`), so the SDK refuses to guess
- * which to use unless we tell it. The id's hash suffix changes every run, hence
- * matching on the `global-domain::` prefix rather than a literal id.
+ * A traffic-enabled LocalNet connects the participant to several synchronizers,
+ * so the SDK has to be told which one to use. The id's suffix changes every
+ * run, hence the prefix match.
  */
 function selectGlobalSynchronizer(
     synchronizers: readonly { synchronizerId: string }[]
@@ -55,7 +49,7 @@ function selectGlobalSynchronizer(
     return global.synchronizerId
 }
 
-/** The admin SDK both scripts drive LocalNet through, as the app-user's ledger API user. */
+/** An SDK acting as the app-user participant's ledger API user. */
 export async function createAdminSdk() {
     const auth = localNetAuth(localNetStaticConfig.LOCALNET_USER_ID)
     return SDK.create({

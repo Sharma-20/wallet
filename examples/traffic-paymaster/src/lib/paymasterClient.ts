@@ -5,33 +5,24 @@ import { TrafficPurchaseClient } from '@canton-network/core-traffic-purchase'
 import type { AccessTokenProvider } from '@canton-network/core-wallet-auth'
 
 /**
- * A provider for an API that wants no token at all.
- *
- * Not `AuthTokenProvider.fromToken('')`: that runs the empty string through the JWT expiry check,
- * which cannot decode it and so reports it as expired, failing every request before it is sent.
- * `TrafficPurchaseClient` already omits the `Authorization` header when the token is empty, so
- * handing it one directly is what "no auth" actually means here.
+ * `AuthTokenProvider.fromToken('')` rejects the empty token as expired.
+ * `TrafficPurchaseClient` sends no `Authorization` header for an empty token.
  */
 const noAuth: AccessTokenProvider = {
     getAccessToken: async () => '',
     getAuthContext: async () => ({ userId: '', accessToken: '' }),
 }
 
-/** The paymaster's off-ledger API this demo's `initialize` script serves. No auth: test-grade only. */
+/** A client for the unauthenticated API that `serve-paymaster` serves. */
 export function createPaymasterClient(baseUrl: string): TrafficPurchaseClient {
     return new TrafficPurchaseClient(baseUrl, noAuth)
 }
 
 /**
- * Reads a party's traffic balance through the paymaster server's own
- * `/traffic/{accountId}` route, rather than the ledger's `/v2/traffic/accounts`
- * endpoint directly.
+ * Reads a traffic account's balance from the paymaster server. The browser's
+ * wallet session lacks the rights the ledger's `/v2/traffic/accounts` requires.
  *
- * `getTraffic` needs `ActAs`/`ExecuteAs` rights on the party, which the browser
- * -- authenticated as a connected wallet's self-signing external party -- does
- * not hold, so the participant answers PERMISSION_DENIED (a "security-sensitive
- * error"). The paymaster server runs the admin SDK's ledger-API user, which
- * does hold those rights, so the UI asks it instead.
+ * @throws if the server answers with an error or without a numeric balance.
  */
 export async function fetchTrafficBalance(
     baseUrl: string,
