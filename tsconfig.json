@@ -190,6 +190,9 @@
         },
         {
             "path": "./examples/templates"
+        },
+        {
+            "path": "./cli"
         }
     ]
 }
