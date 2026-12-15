@@ -187,6 +187,9 @@
         },
         {
             "path": "./e2e/portfolio"
+        },
+        {
+            "path": "./examples/templates"
         }
     ]
 }
