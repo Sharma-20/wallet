@@ -171,34 +171,17 @@ export class TrafficAccountNamespace {
     }
 
     /**
-     * Builds the exercise that buys traffic from a paymaster, paying with
-     * token-standard holdings.
+     * Builds the `TrafficPurchaser_PurchaseCredits` command that buys traffic
+     * from a paymaster with token-standard holdings. Does not submit it.
      *
-     * Prices the purchase, asks the registry how it would settle the payment,
-     * and returns the `TrafficPurchaser_PurchaseCredits` command together with
-     * every contract the submission has to disclose. Nothing is submitted here:
-     * the buyer signs for itself, so the caller drives
-     * `sdk.ledger.prepare(...).sign(key).execute(...)`.
+     * Paymaster terms missing from `params` are read from `paymasterApiUrl`.
+     * A term given in `params` takes precedence.
      *
-     * The paymaster's half of the purchase -- its `TrafficPurchaser`, the
-     * `ConversionRate` and its rate, the receiver, and the disclosures for both
-     * contracts -- is either stated by the caller or, given a
-     * `paymasterApiUrl`, read off the paymaster's own off-ledger API. The
-     * disclosures are what makes the second worth having: the paymaster is the
-     * sole signatory of both templates, so a buyer cannot produce their blobs
-     * and they otherwise have to travel out of band. A stated value always
-     * wins over a served one, so a caller can pin the contract a disclosure it
-     * already holds names.
-     *
-     * Preparing interprets the transaction, so everything the Daml model refuses
-     * -- an expired rate, a purchase over `maxTrafficPerPurchase`, holdings the
-     * buyer does not own -- is reported by `prepare`, before anything is signed.
-     * Those invariants are therefore deliberately not re-checked here.
-     *
-     * The purchase credits the traffic on-ledger: `TrafficPurchaser_PurchaseCredits`
-     * exercises `TrafficCreditReporter_PublishCredit` for `targetAccount`, which
-     * the paymaster's participant TEA reads off the transaction tree. Nothing is
-     * created for the credit; the exercise itself is the record of it.
+     * @returns The command and the contracts to disclose with it.
+     * @throws {SDKError} `BadRequest` for invalid `params` or a missing
+     * paymaster term. `NotFound` if the purchaser has no spendable holdings or
+     * the paymaster does not sell traffic for the instrument. `Unauthenticated`,
+     * `Unauthorized` or `Unexpected` if the paymaster API fails.
      */
     public async purchaseTraffic(
         params: PurchaseTrafficParams
