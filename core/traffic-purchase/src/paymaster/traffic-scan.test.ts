@@ -218,23 +218,41 @@ describe('TrafficScan', () => {
         )
     })
 
-    it('fails on a malformed credit argument', async () => {
+    it.each([
+        [
+            'a non-numeric amount',
+            { accountId: 'account-1', trafficAmount: 'lots' },
+        ],
+        [
+            'a non-positive amount',
+            { accountId: 'account-1', trafficAmount: '0' },
+        ],
+        ['an empty account', { accountId: '', trafficAmount: '100' }],
+        ['a missing argument', undefined],
+    ])('skips %s and credits what follows', async (_label, choiceArgument) => {
         const ledger = fakeLedger([
             [
-                transaction(10, [
-                    publishCredit(10, {
-                        choiceArgument: {
-                            accountId: 'account-1',
-                            trafficAmount: 'lots',
-                        },
-                    }),
-                ]),
+                transaction(10, [publishCredit(10, { choiceArgument })]),
+                transaction(11, [publishCredit(11)]),
             ],
         ])
-        const { scan, topUpTraffic } = await startScan(ledger)
+        const onSkipped = vi.fn()
+        const { scan, topUpTraffic, onOffset } = await startScan(ledger, {
+            onSkipped,
+        })
 
-        await expect(scan.finished).rejects.toThrow()
-        expect(topUpTraffic).not.toHaveBeenCalled()
+        await expect(scan.waitForCredit('account-1', 1_000)).resolves.toEqual(
+            expect.objectContaining({ deduplicationId: '11:2' })
+        )
+
+        expect(onSkipped).toHaveBeenCalledExactlyOnceWith({
+            deduplicationId: '10:2',
+            contractId: 'purchaser-cid',
+            reason: expect.any(String),
+        })
+        expect(topUpTraffic).toHaveBeenCalledOnce()
+        expect(onOffset).toHaveBeenCalledWith(10)
+        expect(onOffset).toHaveBeenCalledWith(11)
     })
 
     it('times out waiting for a credit that never comes', async () => {

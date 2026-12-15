@@ -51,6 +51,10 @@ async function main() {
                 `Credited ${balanceDelta} to ${accountId} ` +
                     `(exercise ${deduplicationId}); balance is now ${balance}`
             ),
+        onSkipped: ({ deduplicationId, contractId, reason }) =>
+            console.warn(
+                `Skipped exercise ${deduplicationId} on ${contractId}: ${reason}`
+            ),
     })
 
     console.log(

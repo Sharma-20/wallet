@@ -62,7 +62,8 @@ The traffic balance only updates once `scan-topup` notices the purchase on the l
 it — that's the real shape of the production flow, not a UI bug.
 
 `scan-topup` only credits `TrafficCreditReporter_PublishCredit` exercises the paymaster itself
-authorized; an exercise the paymaster only observed is ignored. It saves its progress to
+authorized; an exercise the paymaster only observed is ignored. An exercise with a malformed
+argument is logged and skipped, so it cannot block later purchases. It saves its progress to
 `.scan-topup-offset.local` and resumes from there, so purchases made while it was stopped are
 credited when it restarts. Delete that file to start again from the current ledger end.
 

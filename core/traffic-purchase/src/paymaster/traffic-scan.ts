@@ -54,6 +54,14 @@ export type AppliedCredit = {
     deduplicationId: string
 }
 
+/** A paymaster-authorized exercise this scan could not credit. */
+export type SkippedCredit = {
+    /** `<offset>:<nodeId>` of the exercise. */
+    deduplicationId: string
+    contractId: string
+    reason: string
+}
+
 export type TrafficScanOptions = {
     /** Reads updates as the paymaster. */
     ledger: AbstractLedgerProvider
@@ -74,6 +82,8 @@ export type TrafficScanOptions = {
      */
     onOffset?: ((offset: number) => void | Promise<void>) | undefined
     onCredit?: ((credit: AppliedCredit) => void) | undefined
+    /** Called for each exercise skipped because its argument is malformed. */
+    onSkipped?: ((skipped: SkippedCredit) => void) | undefined
 }
 
 type Waiter = {
@@ -251,10 +261,21 @@ export class TrafficScan {
             return
         }
 
-        const { accountId, trafficAmount } = publishCreditArgument.parse(
+        const deduplicationId = `${exercised.offset}:${exercised.nodeId}`
+        const argument = publishCreditArgument.safeParse(
             exercised.choiceArgument
         )
-        const deduplicationId = `${exercised.offset}:${exercised.nodeId}`
+        if (!argument.success) {
+            // Retrying cannot fix the argument, and failing here would stop
+            // the scan at this offset on every restart.
+            this.options.onSkipped?.({
+                deduplicationId,
+                contractId: exercised.contractId,
+                reason: argument.error.message,
+            })
+            return
+        }
+        const { accountId, trafficAmount } = argument.data
         const account = await this.options.traffic.topUpTraffic({
             accountId,
             balanceDelta: trafficAmount,
