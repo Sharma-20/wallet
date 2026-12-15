@@ -25,24 +25,15 @@ export type TrafficPurchaseDisclosedContract =
 /** The instrument a rate prices, as the Daml model keys it. */
 export type TrafficPurchaseInstrumentId = components['schemas']['InstrumentId']
 
-/**
- * Traffic purchase off-ledger API error.
- *
- */
+/** An error response from a paymaster's traffic-purchase API. The response body is the `cause`. */
 export class TrafficPurchaseApiError extends Error {
     constructor(
         readonly status: number,
-        readonly body: unknown,
-        message: string
+        message: string,
+        body?: unknown
     ) {
-        super(message)
+        super(message, { cause: body })
         this.name = 'TrafficPurchaseApiError'
-    }
-
-    /** Retains the response body as the cause and returns the message. */
-    public messageDetails(): string {
-        this.cause = this.body
-        return this.message
     }
 }
 
@@ -118,9 +109,9 @@ export class TrafficPurchaseClient {
         if (resp.data === undefined) {
             throw new TrafficPurchaseApiError(
                 resp.response.status,
-                resp.error,
                 `The traffic paymaster at ${this.url} answered ` +
-                    `${resp.response.status} for GET ${path}.`
+                    `${resp.response.status} for GET ${path}.`,
+                resp.error
             )
         }
         return resp.data

@@ -395,16 +395,11 @@ export class TrafficAccountNamespace {
                 })
             }
 
-            const genericErrorMessage =
-                originalError instanceof Error
-                    ? originalError.message
-                    : String(originalError)
-
             return this.ctx.error.throw({
                 message:
-                    originalError instanceof TrafficPurchaseApiError
-                        ? originalError.messageDetails()
-                        : genericErrorMessage,
+                    originalError instanceof Error
+                        ? originalError.message
+                        : String(originalError),
                 type:
                     status === 401
                         ? 'Unauthenticated'

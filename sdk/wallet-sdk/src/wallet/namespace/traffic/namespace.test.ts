@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { TokenStandardService } from '@canton-network/core-token-standard-service'
-import { describe, it, vi, beforeEach, expect } from 'vitest'
+import { afterEach, describe, it, vi, beforeEach, expect } from 'vitest'
 
 import * as mock from '../../__tests__/mocks.ts'
 import { SDKErrorHandler } from '../../error/handler.ts'
@@ -309,6 +309,35 @@ describe('TrafficAccountNamespace', () => {
                 paymasterAuth: emptyAccessTokenProvider(),
                 ...ctxOverrides,
             })
+
+        afterEach(() => {
+            vi.unstubAllGlobals()
+        })
+
+        it('reports a paymaster error with the response body as its cause', async () => {
+            const body = { error: 'paymaster is down' }
+            vi.stubGlobal(
+                'fetch',
+                vi.fn(async () => Response.json(body, { status: 500 }))
+            )
+            const extended = build()
+
+            await expect(
+                extended.purchaseTraffic({
+                    ...params,
+                    paymasterApiUrl: 'http://paymaster.example',
+                })
+            ).rejects.toMatchObject({
+                message: expect.stringContaining('answered 500 for GET'),
+                context: {
+                    type: 'Unexpected',
+                    originalError: expect.objectContaining({
+                        status: 500,
+                        cause: body,
+                    }),
+                },
+            })
+        })
 
         it('rejects a fractional traffic amount', async () => {
             const extended = build()
