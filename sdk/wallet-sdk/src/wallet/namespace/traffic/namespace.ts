@@ -437,7 +437,7 @@ export class TrafficAccountNamespace {
             ...(params.trafficAmount === undefined
                 ? {}
                 : {
-                      conversionRate: this.rateToPriceAt(
+                      conversionRate: this.resolveConversionRate(
                           params,
                           served.rate,
                           conversionRateCid
@@ -455,15 +455,14 @@ export class TrafficAccountNamespace {
     }
 
     /**
-     * The rate to price a traffic amount at.
+     * The conversion rate to price `params.trafficAmount` at:
+     * `params.conversionRate`, else the served rate.
      *
-     * Stated wins, as everywhere else. The one case this refuses is a caller
-     * that pins a `conversionRateCid`, states no figure, and is served a rate
-     * for a *different* contract: the purchase would be exercised against the
-     * pinned contract and priced off another one, which is not a price at all.
-     * That is "there is no figure to use", not a disagreement to arbitrate.
+     * @throws {SDKError} `BadRequest` if neither is available, if the served
+     * rate belongs to a different contract than `conversionRateCid`, or if the
+     * served rate is not a valid decimal.
      */
-    private rateToPriceAt(
+    private resolveConversionRate(
         params: PurchaseTrafficParams,
         servedRate: ConversionRateWithDisclosures | null,
         conversionRateCid: ContractIdString
